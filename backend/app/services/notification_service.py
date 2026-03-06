@@ -36,12 +36,13 @@ settings = get_settings()
 #  EMAIL via SMTP
 # ──────────────────────────────────────────────────────────────────────────────
 
+_EMAIL_PLACEHOLDERS = {"YOUR_GMAIL_APP_PASSWORD", "PASSWORD", "your_password", "", "changeme"}
+
 def _is_email_configured() -> bool:
     return bool(
         settings.smtp_host
         and settings.smtp_user
-        and settings.smtp_password
-        and settings.smtp_password != "YOUR_GMAIL_APP_PASSWORD"
+        and settings.smtp_password not in _EMAIL_PLACEHOLDERS
     )
 
 
@@ -202,8 +203,10 @@ async def broadcast_alert(
     ntfy_ok = await send_ntfy_notification(title=title, message=message, severity=severity)
 
     return {
-        "email_sent":    email_ok,
-        "email_failed":  email_fail,
-        "ntfy_sent":     ntfy_ok,
-        "total_notified": email_ok + (1 if ntfy_ok else 0),
+        "email_configured": _is_email_configured(),
+        "email_sent":       email_ok,
+        "email_failed":     email_fail,
+        "ntfy_configured":  bool(settings.ntfy_topic and settings.ntfy_topic != "your-disaster-topic"),
+        "ntfy_sent":        ntfy_ok,
+        "total_notified":   email_ok + (1 if ntfy_ok else 0),
     }

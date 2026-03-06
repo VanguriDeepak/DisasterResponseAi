@@ -99,13 +99,23 @@ async function testNotification() {
   showToast('Sending test notification…', 'info');
   const result = await apiFetch('/api/alerts/test-notification', { method: 'POST' });
   if (result) {
+    const ch = result.channels || {};
     const ntfyUrl = result.ntfy_url || 'https://ntfy.sh/';
-    showToast(
-      `Test sent! Email: ${result.channels?.email_sent ?? 0} sent. ` +
-      `ntfy.sh: ${result.channels?.ntfy_sent ? 'sent ✓' : 'not configured'}`,
-      result.channels?.ntfy_sent ? 'success' : 'warn'
-    );
-    // Open ntfy.sh topic in new tab so user can see it
-    if (result.channels?.ntfy_sent) window.open(ntfyUrl, '_blank');
+
+    // Email status
+    const emailStatus = !ch.email_configured
+      ? 'not configured (set SMTP_USER + SMTP_PASSWORD in .env)'
+      : ch.email_sent > 0 ? `${ch.email_sent} sent ✓` : 'send failed (check SMTP credentials)';
+
+    // ntfy.sh status
+    const ntfyStatus = !ch.ntfy_configured
+      ? 'not configured (set NTFY_TOPIC in .env)'
+      : ch.ntfy_sent ? 'sent ✓' : 'send failed (check network)';
+
+    const allOk = ch.ntfy_sent;
+    showToast(`Email: ${emailStatus}`, ch.email_sent > 0 ? 'success' : 'warn');
+    showToast(`ntfy.sh: ${ntfyStatus}`, ch.ntfy_sent ? 'success' : 'warn');
+
+    if (ch.ntfy_sent) window.open(ntfyUrl, '_blank');
   }
 }

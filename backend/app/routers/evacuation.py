@@ -48,6 +48,18 @@ async def create_route(payload: schemas.EvacuationRouteCreate, db: Session = Dep
     return route
 
 
+@router.get("/optimize")
+async def optimize_route_get(
+    origin_lat: float = Query(...),
+    origin_lng: float = Query(...),
+    dest_lat:   float = Query(...),
+    dest_lng:   float = Query(...),
+):
+    """Compute an optimized route between two coordinates (does NOT save to DB)."""
+    result = await get_route(origin_lat, origin_lng, dest_lat, dest_lng)
+    return result
+
+
 @router.get("/{route_id}", response_model=schemas.EvacuationRouteOut)
 def get_route_detail(route_id: int, db: Session = Depends(get_db)):
     route = db.get(models.EvacuationRoute, route_id)
