@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DisasterResponse AI – Evacuation Routes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <i class="fa-solid fa-shield-halved" style="color:var(--accent);font-size:1.6rem"></i>
+    <div><span>DisasterAI</span><small>Emergency Management</small></div>
+  </div>
+  <p class="nav-section-label">Main</p>
+  <a href="index.html"      class="nav-item"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+  <a href="incidents.html"  class="nav-item"><i class="fa-solid fa-triangle-exclamation"></i> Incidents</a>
+  <a href="resources.html"  class="nav-item"><i class="fa-solid fa-box-open"></i> Resources</a>
+  <a href="evacuation.html" class="nav-item active"><i class="fa-solid fa-route"></i> Evacuation</a>
+  <a href="alerts.html"     class="nav-item"><i class="fa-solid fa-bell"></i> Alerts</a>
+  <p class="nav-section-label">External</p>
+  <a href="http://localhost:8000/docs" target="_blank" class="nav-item"><i class="fa-solid fa-code"></i> API Docs</a>
+  <div class="sidebar-footer">DisasterResponse AI v1.0</div>
+</aside>
+
+<div class="main-wrapper">
+  <header class="top-header">
+    <span class="page-title"><i class="fa-solid fa-route" style="color:var(--accent-blue)"></i>&nbsp; Evacuation Routes</span>
+    <div class="header-right">
+      <span class="live-badge"><span class="live-dot"></span>LIVE</span>
+      <button class="btn-sync" onclick="openRouteModal()"><i class="fa-solid fa-plus"></i> Add Route</button>
+    </div>
+  </header>
+
+  <main class="content">
+    <div class="two-col" style="margin-bottom:24px">
+      <!-- Route Optimizer (left) -->
+      <div class="card">
+        <div class="card-header"><span class="section-title"><i class="fa-solid fa-wand-magic-sparkles"></i> Route Optimizer</span></div>
+        <div class="card-body">
+          <p style="font-size:.8rem;color:var(--text-muted);margin-bottom:14px">Enter origin and destination coordinates to compute an optimized driving route via OSRM/OpenStreetMap.</p>
+          <div class="form-grid">
+            <div class="form-group"><label>Origin Lat</label><input type="number" step="any" id="opt-olat" placeholder="17.3850" /></div>
+            <div class="form-group"><label>Origin Lng</label><input type="number" step="any" id="opt-olng" placeholder="78.4867" /></div>
+            <div class="form-group"><label>Dest Lat</label><input type="number" step="any" id="opt-dlat" placeholder="17.4200" /></div>
+            <div class="form-group"><label>Dest Lng</label><input type="number" step="any" id="opt-dlng" placeholder="78.5100" /></div>
+          </div>
+          <button class="btn btn-info" style="margin-top:14px;width:100%" onclick="optimizeRoute()">
+            <i class="fa-solid fa-magnifying-glass-location"></i> Find Optimal Route
+          </button>
+          <div id="optimize-result" style="margin-top:14px;display:none">
+            <div class="stat-card" style="flex-direction:column;align-items:flex-start;gap:6px">
+              <div style="display:flex;gap:20px">
+                <div><div class="stat-value" id="opt-dist">–</div><div class="stat-label">Distance (km)</div></div>
+                <div><div class="stat-value" id="opt-time">–</div><div class="stat-label">Est. Time (min)</div></div>
+                <div><div class="stat-value" style="font-size:1rem" id="opt-src">–</div><div class="stat-label">Source</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick geocode (right) -->
+      <div class="card">
+        <div class="card-header"><span class="section-title"><i class="fa-solid fa-location-dot"></i> Geocode Address</span></div>
+        <div class="card-body">
+          <p style="font-size:.8rem;color:var(--text-muted);margin-bottom:14px">Convert an address to latitude/longitude using OpenStreetMap Nominatim.</p>
+          <div class="form-group" style="margin-bottom:12px"><label>Address</label><input type="text" id="geo-input" placeholder="e.g. Charminar, Hyderabad" /></div>
+          <button class="btn btn-ghost" style="width:100%" onclick="geocodeAddr()"><i class="fa-solid fa-crosshairs"></i> Geocode</button>
+          <div id="geo-result" style="margin-top:12px;font-size:.82rem;color:var(--text-muted)"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Route Map -->
+    <div class="map-container" style="margin-bottom:24px">
+      <div class="card-header"><span class="section-title"><i class="fa-solid fa-map-location-dot"></i> Evacuation Route Map</span></div>
+      <div id="evac-map" style="height:340px"></div>
+    </div>
+
+    <!-- Routes table -->
+    <div class="filter-bar">
+      <select id="evac-filter-status" onchange="filterRoutes()">
+        <option value="">All Statuses</option>
+        <option value="open">Open</option>
+        <option value="congested">Congested</option>
+        <option value="closed">Closed</option>
+      </select>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost btn-sm" onclick="loadRoutes()"><i class="fa-solid fa-rotate"></i></button>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Name</th><th>Origin</th><th>Destination</th><th>Distance</th><th>Est. Time</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="routes-tbody">
+            <tr><td colspan="8" style="text-align:center;padding:30px"><span class="spinner"></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Add Route Modal -->
+<div class="modal-overlay" id="route-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title"><i class="fa-solid fa-plus"></i> Add Evacuation Route</span>
+      <button class="btn-icon" onclick="document.getElementById('route-modal').classList.remove('open')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <form id="route-form" onsubmit="submitRoute(event)">
+        <div class="form-grid">
+          <div class="form-group full"><label>Route Name *</label><input type="text" name="name" required placeholder="e.g. North Evacuation Corridor" /></div>
+          <div class="form-group"><label>Origin Lat *</label><input type="number" step="any" name="origin_lat" required /></div>
+          <div class="form-group"><label>Origin Lng *</label><input type="number" step="any" name="origin_lng" required /></div>
+          <div class="form-group"><label>Origin Name</label><input type="text" name="origin_name" /></div>
+          <div class="form-group"><label>Dest Lat *</label><input type="number" step="any" name="dest_lat" required /></div>
+          <div class="form-group"><label>Dest Lng *</label><input type="number" step="any" name="dest_lng" required /></div>
+          <div class="form-group"><label>Dest Name</label><input type="text" name="dest_name" /></div>
+          <div class="form-group">
+            <label>Status</label>
+            <select name="status"><option value="open">Open</option><option value="congested">Congested</option><option value="closed">Closed</option></select>
+          </div>
+          <div class="form-group"><label>Incident ID (optional)</label><input type="number" name="incident_id" /></div>
+        </div>
+        <p style="font-size:.75rem;color:var(--text-muted);margin-top:10px"><i class="fa-solid fa-info-circle"></i> Distance and time will be automatically computed via OSRM.</p>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="document.getElementById('route-modal').classList.remove('open')">Cancel</button>
+      <button class="btn btn-primary" onclick="document.getElementById('route-form').requestSubmit()"><i class="fa-solid fa-floppy-disk"></i> Save Route</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/app.js"></script>
+<script src="js/map.js"></script>
+<script src="js/evacuation.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    initMap('evac-map', 17.385, 78.4867, 11);
+    loadRoutes();
+  });
+</script>
+</body>
+</html>

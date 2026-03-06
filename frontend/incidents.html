@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DisasterResponse AI – Incidents</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <i class="fa-solid fa-shield-halved" style="color:var(--accent);font-size:1.6rem"></i>
+    <div><span>DisasterAI</span><small>Emergency Management</small></div>
+  </div>
+  <p class="nav-section-label">Main</p>
+  <a href="index.html"      class="nav-item"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+  <a href="incidents.html"  class="nav-item active"><i class="fa-solid fa-triangle-exclamation"></i> Incidents</a>
+  <a href="resources.html"  class="nav-item"><i class="fa-solid fa-box-open"></i> Resources</a>
+  <a href="evacuation.html" class="nav-item"><i class="fa-solid fa-route"></i> Evacuation</a>
+  <a href="alerts.html"     class="nav-item"><i class="fa-solid fa-bell"></i> Alerts</a>
+  <p class="nav-section-label">External</p>
+  <a href="http://localhost:8000/docs" target="_blank" class="nav-item"><i class="fa-solid fa-code"></i> API Docs</a>
+  <div class="sidebar-footer">DisasterResponse AI v1.0</div>
+</aside>
+
+<div class="main-wrapper">
+  <header class="top-header">
+    <span class="page-title"><i class="fa-solid fa-triangle-exclamation" style="color:var(--accent)"></i>&nbsp; Incident Management</span>
+    <div class="header-right">
+      <span class="live-badge"><span class="live-dot"></span>LIVE</span>
+      <button class="btn-sync" onclick="openReportModal()"><i class="fa-solid fa-plus"></i> Report Incident</button>
+    </div>
+  </header>
+
+  <main class="content">
+
+    <!-- Incident map -->
+    <div class="map-container" style="margin-bottom:24px">
+      <div class="card-header"><span class="section-title"><i class="fa-solid fa-map-location-dot"></i> Incident Map</span></div>
+      <div id="incident-map" style="height:300px"></div>
+    </div>
+
+    <!-- Filter bar -->
+    <div class="filter-bar">
+      <input type="text" id="search-input" placeholder="Search title…" oninput="filterTable()" style="width:200px" />
+      <select id="filter-status" onchange="filterTable()">
+        <option value="">All Statuses</option>
+        <option value="active">Active</option>
+        <option value="monitoring">Monitoring</option>
+        <option value="resolved">Resolved</option>
+      </select>
+      <select id="filter-type" onchange="filterTable()">
+        <option value="">All Types</option>
+        <option value="flood">Flood</option>
+        <option value="earthquake">Earthquake</option>
+        <option value="fire">Fire</option>
+        <option value="hurricane">Hurricane</option>
+        <option value="landslide">Landslide</option>
+        <option value="tsunami">Tsunami</option>
+        <option value="other">Other</option>
+      </select>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost btn-sm" onclick="loadIncidents()"><i class="fa-solid fa-rotate"></i></button>
+    </div>
+
+    <!-- Incidents table -->
+    <div class="card">
+      <div class="table-wrap">
+        <table id="incidents-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Title</th>
+              <th>Type</th>
+              <th>Severity</th>
+              <th>Location</th>
+              <th>Status</th>
+              <th>Reported By</th>
+              <th>Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="incidents-tbody">
+            <tr><td colspan="9" style="text-align:center;padding:30px"><span class="spinner"></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Report Incident Modal -->
+<div class="modal-overlay" id="report-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title"><i class="fa-solid fa-plus"></i> Report New Incident</span>
+      <button class="btn-icon" onclick="closeReportModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <form id="report-form" onsubmit="submitIncident(event)">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Title *</label>
+            <input type="text" name="title" required placeholder="Brief title of the incident" />
+          </div>
+          <div class="form-group full">
+            <label>Description</label>
+            <textarea name="description" placeholder="Detailed description..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Incident Type *</label>
+            <select name="incident_type" required>
+              <option value="flood">Flood</option>
+              <option value="earthquake">Earthquake</option>
+              <option value="fire">Fire</option>
+              <option value="hurricane">Hurricane</option>
+              <option value="landslide">Landslide</option>
+              <option value="tsunami">Tsunami</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Severity (1–10) *</label>
+            <input type="number" name="severity" min="1" max="10" required placeholder="1 = low, 10 = extreme" />
+          </div>
+          <div class="form-group">
+            <label>Latitude *</label>
+            <input type="number" step="any" name="latitude" required placeholder="e.g. 17.3850" />
+          </div>
+          <div class="form-group">
+            <label>Longitude *</label>
+            <input type="number" step="any" name="longitude" required placeholder="e.g. 78.4867" />
+          </div>
+          <div class="form-group full">
+            <label>Location Name</label>
+            <input type="text" name="location_name" placeholder="Auto-filled from coordinates if blank" />
+          </div>
+          <div class="form-group">
+            <label>Reported By</label>
+            <input type="text" name="reported_by" placeholder="Your name / agency" />
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select name="status">
+              <option value="active">Active</option>
+              <option value="monitoring">Monitoring</option>
+              <option value="resolved">Resolved</option>
+            </select>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeReportModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="document.getElementById('report-form').requestSubmit()"><i class="fa-solid fa-paper-plane"></i> Submit Report</button>
+    </div>
+  </div>
+</div>
+
+<!-- Allocation Modal -->
+<div class="modal-overlay" id="alloc-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title"><i class="fa-solid fa-boxes-stacked"></i> Resource Suggestions</span>
+      <button class="btn-icon" onclick="document.getElementById('alloc-modal').classList.remove('open')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" id="alloc-body"><span class="spinner"></span></div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/app.js"></script>
+<script src="js/map.js"></script>
+<script src="js/incidents.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    initMap('incident-map', 17.385, 78.4867, 10);
+    loadIncidents();
+  });
+</script>
+</body>
+</html>
