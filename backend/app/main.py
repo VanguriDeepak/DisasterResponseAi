@@ -22,7 +22,16 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 
 # ── Create all DB tables (if they don't exist yet) ──────────────────────────
-Base.metadata.create_all(bind=engine)
+try:
+    Base.metadata.create_all(bind=engine)
+    logger.info("Database tables verified/created successfully.")
+except Exception as _db_err:
+    logger.warning(
+        "Could not connect to MySQL at startup: %s\n"
+        "Make sure MySQL is running and .env credentials are correct.\n"
+        "The server will still start — DB operations will fail until MySQL is available.",
+        _db_err,
+    )
 
 # ── FastAPI App ─────────────────────────────────────────────────────────────
 app = FastAPI(
