@@ -141,16 +141,16 @@ class AlertBase(BaseModel):
 
 
 class AlertCreate(AlertBase):
-    phone_numbers: Optional[List[str]] = Field(default_factory=list,
-        description="Phone numbers to send SMS to (e.g. ['+919XXXXXXXXX'])")
+    emails: Optional[List[str]] = Field(default_factory=list,
+        description="Email addresses to send alert to (e.g. ['admin@example.com'])")
 
 
 class AlertOut(AlertBase):
     model_config = ConfigDict(from_attributes=True)
-    id:             int
-    sms_sent:       bool
-    sms_recipients: int
-    created_at:     datetime
+    id:              int
+    sms_sent:        bool     # kept for DB compat – now means "notification sent"
+    sms_recipients:  int      # kept for DB compat – now means "recipients notified"
+    created_at:      datetime
 
 
 # ─────────────────────────────────────────────────────────

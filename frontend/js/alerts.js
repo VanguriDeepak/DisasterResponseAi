@@ -18,8 +18,8 @@ async function loadAlertStats() {
 
   const alerts = await apiFetch('/api/alerts/');
   if (alerts) {
-    const totalSms = alerts.reduce((sum, a) => sum + (a.sms_recipients || 0), 0);
-    document.getElementById('total-sms').textContent = totalSms;
+    const totalNotified = alerts.reduce((sum, a) => sum + (a.sms_recipients || 0), 0);
+    document.getElementById('total-sms').textContent = totalNotified;
   }
 }
 
@@ -41,7 +41,7 @@ function renderAlerts(data) {
       <td>
         ${a.sms_sent
           ? '<span style="color:var(--accent-ok)"><i class="fa-solid fa-check"></i> Sent</span>'
-          : '<span style="color:var(--text-muted)"><i class="fa-solid fa-clock"></i> Stub</span>'}
+          : '<span style="color:var(--text-muted)"><i class="fa-solid fa-circle-info"></i> Stub</span>'}
       </td>
       <td style="font-weight:600">${a.sms_recipients}</td>
       <td style="font-size:.75rem;color:var(--text-muted)">${fmtDate(a.created_at)}</td>
@@ -62,10 +62,10 @@ async function submitQuickAlert(e) {
   const form = e.target;
   const raw  = formToJson(form);
 
-  // Parse comma-separated phone numbers
-  const phones = (form.elements['phone_numbers']?.value || '')
+  // Parse comma-separated email addresses
+  const emails = (form.elements['emails']?.value || '')
     .split(',')
-    .map(p => p.trim())
+    .map(e => e.trim())
     .filter(Boolean);
 
   const body = {
@@ -73,16 +73,16 @@ async function submitQuickAlert(e) {
     message:          raw.message,
     severity:         raw.severity || 'info',
     area_description: raw.area_description,
-    incident_id:      raw.incident_id || null,
-    phone_numbers:    phones,
+    incident_id:      raw.incident_id ? parseInt(raw.incident_id) : null,
+    emails:           emails,
   };
 
   const result = await apiFetch('/api/alerts/', { method: 'POST', body: JSON.stringify(body) });
   if (result) {
-    const smsMsg = result.sms_sent
-      ? `Alert sent! SMS dispatched to ${result.sms_recipients} recipient(s).`
-      : `Alert created. (SMS stub mode – configure Twilio to send real SMS)`;
-    showToast(smsMsg, result.sms_sent ? 'success' : 'warn');
+    const msg = result.sms_sent
+      ? `Alert broadcast! ${result.sms_recipients} recipient(s) notified via Email + ntfy.sh push.`
+      : `Alert created. Configure SMTP_USER and NTFY_TOPIC in backend/.env to send real notifications.`;
+    showToast(msg, result.sms_sent ? 'success' : 'warn');
     form.reset();
     loadAlerts();
     loadAlertStats();
@@ -93,4 +93,19 @@ async function deleteAlert(id) {
   if (!confirm('Delete this alert?')) return;
   const ok = await apiFetch(`/api/alerts/${id}`, { method: 'DELETE' });
   if (ok) { showToast('Alert deleted.', 'warn'); loadAlerts(); loadAlertStats(); }
+}
+
+async function testNotification() {
+  showToast('Sending test notification…', 'info');
+  const result = await apiFetch('/api/alerts/test-notification', { method: 'POST' });
+  if (result) {
+    const ntfyUrl = result.ntfy_url || 'https://ntfy.sh/';
+    showToast(
+      `Test sent! Email: ${result.channels?.email_sent ?? 0} sent. ` +
+      `ntfy.sh: ${result.channels?.ntfy_sent ? 'sent ✓' : 'not configured'}`,
+      result.channels?.ntfy_sent ? 'success' : 'warn'
+    );
+    // Open ntfy.sh topic in new tab so user can see it
+    if (result.channels?.ntfy_sent) window.open(ntfyUrl, '_blank');
+  }
 }

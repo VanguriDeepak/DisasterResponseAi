@@ -22,10 +22,16 @@ class Settings(BaseSettings):
     # CORS
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:5500,http://127.0.0.1:8080"
 
-    # Twilio
-    twilio_account_sid: str = "YOUR_TWILIO_ACCOUNT_SID"
-    twilio_auth_token: str = "YOUR_TWILIO_AUTH_TOKEN"
-    twilio_phone_from: str = "+1XXXXXXXXXX"
+    # Email (Gmail SMTP or any SMTP – free)
+    smtp_host:     str = "smtp.gmail.com"
+    smtp_port:     int = 587
+    smtp_user:     str = ""
+    smtp_password: str = "YOUR_GMAIL_APP_PASSWORD"   # Google App Password, NOT your Gmail password
+
+    # ntfy.sh push notifications (free, no account needed)
+    # Create a unique topic name, e.g.  disaster-response-alerts-deepak123
+    # Subscribers visit https://ntfy.sh/<topic> in browser or ntfy mobile app
+    ntfy_topic: str = "your-disaster-topic"
 
     # GDACS
     gdacs_feed_url: str = "https://www.gdacs.org/xml/rss.xml"
@@ -40,6 +46,10 @@ class Settings(BaseSettings):
             f"mysql+pymysql://{self.db_user}:{self.db_password}"
             f"@{self.db_host}:{self.db_port}/{self.db_name}?charset=utf8mb4"
         )
+
+    @property
+    def email_configured(self) -> bool:
+        return bool(self.smtp_user and self.smtp_password != "YOUR_GMAIL_APP_PASSWORD")
 
     @property
     def cors_origins_list(self) -> list[str]:

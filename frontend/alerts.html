@@ -56,8 +56,8 @@
               </div>
               <div class="form-group"><label>Area / Zone</label><input type="text" name="area_description" placeholder="e.g. Zone 3, Riverside District" /></div>
               <div class="form-group full">
-                <label>SMS Recipients <small style="color:var(--text-muted)">(comma-separated phone numbers, e.g. +919XXXXXXXXX)</small></label>
-                <input type="text" name="phone_numbers" placeholder="+919000000001, +919000000002" />
+                <label>Email Recipients <small style="color:var(--text-muted)">(comma-separated emails – free, via Gmail SMTP)</small></label>
+                <input type="text" name="emails" placeholder="admin@example.com, officer@example.com" />
               </div>
               <div class="form-group"><label>Link to Incident ID (optional)</label><input type="number" name="incident_id" /></div>
             </div>
@@ -69,36 +69,47 @@
         </div>
       </div>
 
-      <!-- Twilio info card -->
+      <!-- Free notification channels info card -->
       <div class="card">
-        <div class="card-header"><span class="section-title"><i class="fa-solid fa-message"></i> SMS Status</span></div>
+        <div class="card-header"><span class="section-title"><i class="fa-solid fa-bell"></i> Free Notification Channels</span></div>
         <div class="card-body">
-          <div id="sms-status-info">
-            <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
-              <span class="stat-icon amber" style="width:36px;height:36px;font-size:.9rem"><i class="fa-solid fa-triangle-exclamation"></i></span>
-              <div>
-                <div style="font-weight:600;font-size:.85rem">Twilio Not Configured</div>
-                <div style="font-size:.75rem;color:var(--text-muted)">Running in stub mode – SMS will not be sent</div>
+          <!-- Email channel -->
+          <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:14px">
+            <span class="stat-icon blue" style="width:36px;height:36px;font-size:.9rem"><i class="fa-solid fa-envelope"></i></span>
+            <div>
+              <div style="font-weight:600;font-size:.85rem">Email Alerts (Gmail SMTP)</div>
+              <div style="font-size:.75rem;color:var(--text-muted);line-height:1.6">
+                100% free. Set <code>SMTP_USER</code> + <code>SMTP_PASSWORD</code> in <code>backend/.env</code><br/>
+                Get Gmail App Password at <a href="https://myaccount.google.com/apppasswords" target="_blank" style="color:var(--accent-blue)">myaccount.google.com/apppasswords</a>
               </div>
             </div>
-            <p style="font-size:.78rem;color:var(--text-muted);line-height:1.7">
-              To enable real SMS:<br/>
-              1. Sign up at <a href="https://www.twilio.com" target="_blank">twilio.com</a><br/>
-              2. Get your Account SID &amp; Auth Token<br/>
-              3. Add them to <code style="color:var(--accent-blue)">backend/.env</code><br/>
-              4. Restart the backend server
-            </p>
           </div>
-
-          <hr style="border:none;border-top:1px solid var(--border);margin:16px 0" />
-
-          <div>
-            <div class="section-title" style="margin-bottom:10px;font-size:.85rem">Today's Alert Stats</div>
-            <div style="display:flex;gap:20px">
-              <div><div class="stat-value" id="today-alerts">–</div><div class="stat-label">Alerts sent</div></div>
-              <div><div class="stat-value" id="total-sms">–</div><div class="stat-label">SMS recipients (total)</div></div>
+          <!-- ntfy.sh channel -->
+          <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:16px">
+            <span class="stat-icon ok" style="width:36px;height:36px;font-size:.9rem"><i class="fa-solid fa-mobile-screen"></i></span>
+            <div>
+              <div style="font-weight:600;font-size:.85rem">Push Notifications (ntfy.sh)</div>
+              <div style="font-size:.75rem;color:var(--text-muted);line-height:1.6">
+                Free push to browser &amp; mobile app – no account needed.<br/>
+                Set <code>NTFY_TOPIC</code> in <code>backend/.env</code>, then subscribe at<br/>
+                <a id="ntfy-subscribe-link" href="https://ntfy.sh/your-disaster-topic" target="_blank" style="color:var(--accent-blue)">https://ntfy.sh/disaster-response-alerts-deepak</a>
+              </div>
             </div>
           </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:12px 0" />
+
+          <div>
+            <div class="section-title" style="margin-bottom:10px;font-size:.85rem">Today’s Alert Stats</div>
+            <div style="display:flex;gap:20px">
+              <div><div class="stat-value" id="today-alerts">–</div><div class="stat-label">Alerts today</div></div>
+              <div><div class="stat-value" id="total-sms">–</div><div class="stat-label">Recipients notified</div></div>
+            </div>
+          </div>
+
+          <button class="btn btn-ghost btn-sm" style="margin-top:14px;width:100%" onclick="testNotification()">
+            <i class="fa-solid fa-flask"></i> Test Notification Channels
+          </button>
         </div>
       </div>
     </div>
@@ -119,7 +130,7 @@
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>#</th><th>Title</th><th>Severity</th><th>Area</th><th>SMS Sent</th><th>Recipients</th><th>Time</th><th>Actions</th></tr>
+            <tr><th>#</th><th>Title</th><th>Severity</th><th>Area</th><th>Notified</th><th>Recipients</th><th>Time</th><th>Actions</th></tr>
           </thead>
           <tbody id="alerts-tbody">
             <tr><td colspan="8" style="text-align:center;padding:30px"><span class="spinner"></span></td></tr>
